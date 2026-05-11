@@ -1,0 +1,64 @@
+@{ ViewData["Title"] = "Kiralamalarım"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <h2 class="fw-bold mb-1">Kiralamalarım</h2>
+    <p class="text-muted mb-4">Geçmiş ve aktif rezervasyonlarınız</p>
+    <div id="rentalList">
+        <div class="text-center py-5"><div class="spinner-border text-warning"></div></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function(){
+    loadRentals();
+});
+
+function loadRentals(){
+    apiGet('rental/my').done(function(rentals){
+        if(!rentals.length){
+            $('#rentalList').html(`<div class="text-center py-5"><i class="fas fa-calendar-times fa-3x text-muted mb-3 d-block"></i><p class="text-muted">Henüz kiralamanız bulunmuyor.</p><a href="/Vehicle" class="btn btn-warning">Araçları Keşfet</a></div>`);
+            return;
+        }
+        const statusMap = { Pending:'warning', Confirmed:'info', Active:'primary', Completed:'success', Cancelled:'secondary' };
+        const statusTr  = { Pending:'Beklemede', Confirmed:'Onaylandı', Active:'Aktif', Completed:'Tamamlandı', Cancelled:'İptal' };
+        $('#rentalList').html(rentals.map(r => `
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            <img src="${r.vehicleImageUrl||'https://via.placeholder.com/100?text=Araç'}" class="rounded" style="width:100px;height:70px;object-fit:cover">
+                        </div>
+                        <div class="col-md-5">
+                            <h6 class="fw-bold mb-1">${r.vehicleName}</h6>
+                            <div class="text-muted small">
+                                <i class="fas fa-map-marker-alt me-1 text-warning"></i>${r.pickupLocationName} → ${r.dropoffLocationName}
+                            </div>
+                            <div class="text-muted small">
+                                <i class="fas fa-calendar me-1"></i>${new Date(r.startDate).toLocaleDateString('tr-TR')} — ${new Date(r.endDate).toLocaleDateString('tr-TR')}
+                                <span class="ms-2">(${r.totalDays} gün)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="fw-bold text-warning">₺${r.totalPrice.toLocaleString('tr-TR')}</div>
+                            <span class="badge bg-${statusMap[r.status]||'secondary'}">${statusTr[r.status]||r.status}</span>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            ${r.status==='Pending'||r.status==='Confirmed'
+                                ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelRental(${r.id})"><i class="fas fa-times me-1"></i>İptal</button>`
+                                : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join(''));
+    }).fail(() => $('#rentalList').html('<div class="alert alert-danger">Veriler yüklenemedi.</div>'));
+}
+
+function cancelRental(id){
+    if(!confirm('Bu rezervasyonu iptal etmek istediğinizden emin misiniz?')) return;
+    apiDelete(`rental/${id}`).done(() => { showAlert('Rezervasyon iptal edildi.'); loadRentals(); })
+        .fail(xhr => showAlert(xhr.responseJSON?.message||'İptal başarısız.', 'danger'));
+}
+</script>
+}

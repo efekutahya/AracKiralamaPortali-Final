@@ -1,0 +1,156 @@
+@{ ViewData["Title"] = "Profilim"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h2 class="fw-bold mb-4"><i class="fas fa-user-circle text-warning me-2"></i>Profilim</h2>
+
+            <div class="row g-4">
+
+                <div class="col-md-8">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom">
+                            <h6 class="fw-semibold mb-0">Kişisel Bilgiler</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="profileAlert"></div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Ad</label>
+                                    <input type="text" id="pFn" class="form-control">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Soyad</label>
+                                    <input type="text" id="pLn" class="form-control">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">E-posta</label>
+                                    <input type="email" id="pEmail" class="form-control" disabled>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Telefon</label>
+                                    <input type="text" id="pPhone" class="form-control" placeholder="05xx xxx xx xx">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Kayıt Tarihi</label>
+                                    <input type="text" id="pDate" class="form-control" disabled>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">Adres</label>
+                                    <textarea id="pAddr" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                            <button id="btnSaveProfile" class="btn btn-warning fw-bold mt-3">
+                                <i class="fas fa-save me-2"></i>Bilgileri Güncelle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-body text-center">
+                            <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:64px;height:64px">
+                                <i class="fas fa-user fa-2x text-warning"></i>
+                            </div>
+                            <h6 class="fw-bold" id="pFullName">-</h6>
+                            <p class="text-muted small mb-1" id="pEmailBadge">-</p>
+                            <span class="badge bg-warning text-dark" id="pRoleBadge">-</span>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom">
+                            <h6 class="fw-semibold mb-0">Şifre Değiştir</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="passAlert"></div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mevcut Şifre</label>
+                                <input type="password" id="pwCur" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Yeni Şifre</label>
+                                <input type="password" id="pwNew" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Yeni Şifre Tekrar</label>
+                                <input type="password" id="pwNew2" class="form-control">
+                            </div>
+                            <button id="btnChangePw" class="btn btn-outline-dark w-100 fw-semibold">
+                                <i class="fas fa-key me-2"></i>Değiştir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function(){
+    if(!isLoggedIn()){ window.location.href='/Account/Login'; return; }
+    loadProfile();
+});
+
+function loadProfile(){
+    apiGet('auth/me').done(u => {
+        $('#pFn').val(u.firstName);
+        $('#pLn').val(u.lastName);
+        $('#pEmail').val(u.email);
+        $('#pPhone').val(u.phoneNumber);
+        $('#pAddr').val(u.address);
+        $('#pDate').val(new Date(u.createdAt).toLocaleDateString('tr-TR'));
+        $('#pFullName').text(u.firstName + ' ' + u.lastName);
+        $('#pEmailBadge').text(u.email);
+        $('#pRoleBadge').text(u.roles && u.roles.length ? u.roles.join(', ') : 'Kullanıcı');
+    }).fail(() => {
+        $('#profileAlert').html('<div class="alert alert-danger py-2">Profil bilgileri yüklenemedi.</div>');
+    });
+}
+
+$('#btnSaveProfile').on('click', function(){
+    const fn = $.trim($('#pFn').val()), ln = $.trim($('#pLn').val());
+    if(!fn || !ln){ showProfileMsg('Ad ve soyad zorunludur.', 'danger'); return; }
+
+    $(this).prop('disabled', true);
+    apiPut('auth/profile', {
+        firstName: fn, lastName: ln,
+        phoneNumber: $('#pPhone').val(),
+        address: $('#pAddr').val()
+    }).done(() => {
+        showProfileMsg('Profil güncellendi.', 'success');
+
+        const u = getUser();
+        u.fullName = fn + ' ' + ln;
+        sessionStorage.setItem('cr_user', JSON.stringify(u));
+        $('#pFullName').text(fn + ' ' + ln);
+        buildNavbar();
+    }).fail(xhr => {
+        showProfileMsg(xhr.responseJSON?.message || 'Güncelleme başarısız.', 'danger');
+    }).always(() => $('#btnSaveProfile').prop('disabled', false));
+});
+
+$('#btnChangePw').on('click', function(){
+    const cur = $('#pwCur').val(), pw1 = $('#pwNew').val(), pw2 = $('#pwNew2').val();
+    if(!cur || !pw1){ showPassMsg('Tüm alanları doldurun.', 'danger'); return; }
+    if(pw1 !== pw2){ showPassMsg('Yeni şifreler eşleşmiyor.', 'danger'); return; }
+    if(pw1.length < 6){ showPassMsg('Şifre en az 6 karakter olmalı.', 'danger'); return; }
+
+    $(this).prop('disabled', true);
+    apiPut('auth/change-password', { currentPassword: cur, newPassword: pw1 })
+        .done(() => {
+            showPassMsg('Şifre değiştirildi.', 'success');
+            $('#pwCur,#pwNew,#pwNew2').val('');
+        })
+        .fail(xhr => showPassMsg(xhr.responseJSON?.message || 'Şifre değiştirilemedi.', 'danger'))
+        .always(() => $('#btnChangePw').prop('disabled', false));
+});
+
+function showProfileMsg(m, t){ $('#profileAlert').html(`<div class="alert alert-${t} py-2 small">${m}</div>`); }
+function showPassMsg(m, t){ $('#passAlert').html(`<div class="alert alert-${t} py-2 small">${m}</div>`); }
+</script>
+}

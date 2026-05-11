@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="~/css/site.css" rel="stylesheet">
+    <style>
+        body { background: #f0f2f5; }
+        .adm-sidebar { width:230px; min-height:100vh; background:#1e293b; position:fixed; top:0; left:0; z-index:1000; overflow-y:auto; }
+        .adm-sidebar .brand { padding:18px 16px; border-bottom:1px solid #334155; color:#f59e0b; font-weight:700; font-size:17px; }
+        .adm-sidebar .nav-link { color:#94a3b8; padding:9px 16px; border-radius:6px; margin:2px 8px; font-size:13px; transition:all .15s; }
+        .adm-sidebar .nav-link:hover, .adm-sidebar .nav-link.active { background:#334155; color:#f8fafc; }
+        .adm-sidebar .nav-link i { width:18px; }
+        .adm-sidebar .sec-label { font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:1px; padding:10px 24px 2px; font-weight:700; }
+        .adm-main { margin-left:230px; }
+        .adm-topbar { background:#fff; border-bottom:1px solid #e2e8f0; padding:12px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:999; }
+        .adm-content { padding:24px; }
+        .stat-card { background:#fff; border-radius:12px; padding:20px; border:1px solid #e2e8f0; }
+    </style>
+    <script>
+        const API_BASE = '@(ViewBag.ApiBase ?? "https://localhost:7000/api/")';
+        const getToken  = () => sessionStorage.getItem('cr_token');
+        const getUser   = () => JSON.parse(sessionStorage.getItem('cr_user') || '{}');
+        const isAdmin   = () => { const u = getUser(); return u.roles && u.roles.includes('Admin'); };
+        const authHdr   = () => getToken() ? { 'Authorization': 'Bearer ' + getToken() } : {};
+        const apiGet    = ep    => $.ajax({ url: API_BASE+ep, headers: authHdr() });
+        const apiPost   = (ep,d)=> $.ajax({ url: API_BASE+ep, method:'POST', contentType:'application/json', data:JSON.stringify(d), headers:authHdr() });
+        const apiPut    = (ep,d)=> $.ajax({ url: API_BASE+ep, method:'PUT',  contentType:'application/json', data:JSON.stringify(d), headers:authHdr() });
+        const apiDelete = ep    => $.ajax({ url: API_BASE+ep, method:'DELETE', headers:authHdr() });
+        const apiPatch  = (ep,d)=> $.ajax({ url: API_BASE+ep, method:'PATCH', contentType:'application/json', data:JSON.stringify(d||{}), headers:authHdr() });
+        function showAlert(msg, type='success'){
+            $('#globalAlert').remove();
+            $('body').append(`<div id="globalAlert" class="toast-alert toast-${type}"><i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'} me-2"></i>${msg}</div>`);
+            setTimeout(()=>$('#globalAlert').addClass('show'),10);
+            setTimeout(()=>{$('#globalAlert').removeClass('show');setTimeout(()=>$('#globalAlert').remove(),400);},3000);
+        }
+    </script>
+</head>
+<body>
+    <aside class="adm-sidebar">
+        <div class="brand"><span class="d-inline-flex align-items-center justify-content-center rounded-2 me-2" style="width:28px;height:28px;background:#f59e0b"><i class="fas fa-road text-dark" style="font-size:13px"></i></span>RentaCar Admin</div>
+        <nav class="py-2">
+            <div class="sec-label">Genel</div>
+            <a href="/Admin/Dashboard" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"?"active":"")">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <div class="sec-label">Yönetim</div>
+            <a href="/Admin/Vehicles"   class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Vehicles"?"active":"")"><i class="fas fa-car"></i> Araçlar</a>
+            <a href="/Admin/Categories" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Categories"?"active":"")"><i class="fas fa-tags"></i> Kategoriler</a>
+            <a href="/Admin/Locations"  class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Locations"?"active":"")"><i class="fas fa-map-marker-alt"></i> Lokasyonlar</a>
+            <a href="/Admin/Rentals"    class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Rentals"?"active":"")"><i class="fas fa-calendar-check"></i> Kiralamalar</a>
+            <a href="/Admin/Users"      class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString()=="Users"?"active":"")"><i class="fas fa-users"></i> Kullanıcılar</a>
+            <div class="sec-label">Sistem</div>
+            <a href="/" class="nav-link"><i class="fas fa-globe"></i> Siteye Git</a>
+            <a href="/Account/Logout" class="nav-link text-danger"><i class="fas fa-sign-out-alt"></i> Çıkış</a>
+        </nav>
+    </aside>
+
+    <div class="adm-main">
+        <div class="adm-topbar">
+            <h6 class="mb-0 fw-semibold">@ViewData["Title"]</h6>
+            <div id="adminUserBadge"></div>
+        </div>
+        <div class="adm-content">@RenderBody()</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="~/js/site.js"></script>
+    <script>
+        $(function(){
+            if(!isAdmin()){ window.location.href='/Account/Login'; return; }
+            const u = getUser();
+            $('#adminUserBadge').html(`<span class="badge bg-warning text-dark"><i class="fas fa-user-shield me-1"></i>${u.fullName||'Admin'}</span>`);
+        });
+    </script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

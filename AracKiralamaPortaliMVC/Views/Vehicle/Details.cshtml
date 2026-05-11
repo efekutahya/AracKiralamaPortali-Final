@@ -1,0 +1,150 @@
+@model int
+@{ ViewData["Title"] = "Araç Detayı"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <div id="vehicleDetail">
+        <div class="text-center py-5"><div class="spinner-border text-warning"></div></div>
+    </div>
+</div>
+
+<!-- REZERVASYON MODALİ -->
+<div class="modal fade" id="rentalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-calendar-plus text-warning me-2"></i>Rezervasyon Oluştur</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="rentalAlert"></div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Başlangıç Tarihi</label>
+                        <input type="date" id="rStart" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Bitiş Tarihi</label>
+                        <input type="date" id="rEnd" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Alış Lokasyonu</label>
+                        <select id="rPickup" class="form-select"><option>Yükleniyor...</option></select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Teslim Lokasyonu</label>
+                        <select id="rDropoff" class="form-select"><option>Yükleniyor...</option></select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notlar</label>
+                        <textarea id="rNotes" class="form-control" rows="2" placeholder="Opsiyonel not..."></textarea>
+                    </div>
+                </div>
+                <div id="pricePreview" class="alert alert-warning mt-3 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button id="btnConfirmRental" class="btn btn-warning fw-bold">
+                    <span id="rentalSpinner" class="spinner-border spinner-border-sm d-none me-2"></span>Rezervasyonu Onayla
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const vehicleId = @Model;
+let vehicle = null;
+const today = new Date().toISOString().split('T')[0];
+$('#rStart,#rEnd').attr('min', today);
+
+$(function(){
+    // Araç detayını yükle
+    apiGet(`vehicle/${vehicleId}`).done(v => {
+        vehicle = v;
+        $('#vehicleDetail').html(`
+            <nav><ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+                <li class="breadcrumb-item"><a href="/Vehicle">Araçlar</a></li>
+                <li class="breadcrumb-item active">${v.brand} ${v.model}</li>
+            </ol></nav>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <img src="${v.imageUrl||'https://via.placeholder.com/600x400?text='+v.brand}"
+                         class="img-fluid rounded-3 shadow w-100" style="height:320px;object-fit:cover">
+                    <span class="badge ${v.isAvailable?'bg-success':'bg-danger'} mt-2">${v.isAvailable?'Müsait':'Müsait Değil'}</span>
+                </div>
+                <div class="col-md-6">
+                    <span class="badge bg-warning text-dark mb-2">${v.categoryName}</span>
+                    <h2 class="fw-bold">${v.brand} ${v.model}</h2>
+                    <p class="text-muted">${v.year} Model · ${v.color||''}</p>
+                    <h3 class="text-warning fw-bold mb-3">₺${v.dailyPrice.toLocaleString('tr-TR')} <small class="fs-6 fw-normal text-muted">/ gün</small></h3>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><div class="d-flex gap-2 align-items-center bg-light rounded p-2"><i class="fas fa-gas-pump text-warning"></i><span class="small">${v.fuelType}</span></div></div>
+                        <div class="col-6"><div class="d-flex gap-2 align-items-center bg-light rounded p-2"><i class="fas fa-cog text-warning"></i><span class="small">${v.transmissionType}</span></div></div>
+                        <div class="col-6"><div class="d-flex gap-2 align-items-center bg-light rounded p-2"><i class="fas fa-users text-warning"></i><span class="small">${v.seatCount} Kişilik</span></div></div>
+                        <div class="col-6"><div class="d-flex gap-2 align-items-center bg-light rounded p-2"><i class="fas fa-id-card text-warning"></i><span class="small">${v.plateNumber}</span></div></div>
+                    </div>
+                    ${v.description ? `<p class="text-muted small mb-3">${v.description}</p>` : ''}
+                    ${v.isAvailable
+                        ? `<button class="btn btn-warning btn-lg fw-bold w-100" onclick="openRentalModal()"><i class="fas fa-calendar-plus me-2"></i>Hemen Kirala</button>`
+                        : `<button class="btn btn-secondary btn-lg w-100" disabled>Müsait Değil</button>`}
+                </div>
+            </div>
+        `);
+    }).fail(() => $('#vehicleDetail').html('<div class="alert alert-danger">Araç bulunamadı.</div>'));
+
+    // Lokasyonları yükle
+    apiGet('location').done(locs => {
+        const opts = locs.map(l => `<option value="${l.id}">${l.name} — ${l.city}</option>`).join('');
+        $('#rPickup,#rDropoff').html(opts);
+    });
+
+    // Tarih değişince fiyat önizle
+    $('#rStart,#rEnd').on('change', previewPrice);
+});
+
+function openRentalModal(){
+    if(!isLoggedIn()){ window.location.href='/Account/Login'; return; }
+    new bootstrap.Modal('#rentalModal').show();
+}
+
+function previewPrice(){
+    const s = new Date($('#rStart').val()), e = new Date($('#rEnd').val());
+    if(!vehicle || isNaN(s) || isNaN(e) || e <= s){ $('#pricePreview').addClass('d-none'); return; }
+    const days  = Math.ceil((e - s) / 86400000);
+    const total = days * vehicle.dailyPrice;
+    $('#pricePreview').removeClass('d-none').html(
+        `<strong>${days} gün × ₺${vehicle.dailyPrice.toLocaleString('tr-TR')} = <span class="fs-5">₺${total.toLocaleString('tr-TR')}</span></strong>`);
+}
+
+$('#btnConfirmRental').on('click', function(){
+    const start   = $('#rStart').val(), end = $('#rEnd').val(),
+          pickup  = $('#rPickup').val(), dropoff = $('#rDropoff').val(),
+          notes   = $('#rNotes').val();
+
+    if(!start||!end){ rentalErr('Lütfen tarihleri seçin.'); return; }
+    if(new Date(end) <= new Date(start)){ rentalErr('Bitiş tarihi başlangıçtan sonra olmalı.'); return; }
+
+    $('#rentalSpinner').removeClass('d-none'); $('#btnConfirmRental').prop('disabled',true);
+
+    apiPost('rental', {
+        vehicleId: vehicleId,
+        pickupLocationId:  parseInt(pickup),
+        dropoffLocationId: parseInt(dropoff),
+        startDate: new Date(start).toISOString(),
+        endDate:   new Date(end).toISOString(),
+        notes
+    }).done(res => {
+        bootstrap.Modal.getInstance('#rentalModal').hide();
+        showAlert(`Rezervasyonunuz oluşturuldu! Toplam: ₺${res.totalPrice?.toLocaleString('tr-TR')}`, 'success');
+        setTimeout(() => window.location.href='/Rental/MyRentals', 2000);
+    }).fail(xhr => {
+        rentalErr(xhr.responseJSON?.message || 'Rezervasyon oluşturulamadı.');
+        $('#rentalSpinner').addClass('d-none'); $('#btnConfirmRental').prop('disabled',false);
+    });
+});
+
+function rentalErr(m){ $('#rentalAlert').html(`<div class="alert alert-danger py-2 small">${m}</div>`); }
+</script>
+}

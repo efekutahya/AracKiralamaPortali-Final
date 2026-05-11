@@ -1,0 +1,91 @@
+/* ──────────────────────────────────────────────────────
+   RentaCar — Global Stiller
+────────────────────────────────────────────────────── */
+
+/* Toast Bildirimleri */
+.toast-alert {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .3s, transform .3s;
+    box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    color: #fff;
+}
+.toast-alert.show      { opacity: 1; transform: translateY(0); }
+.toast-success         { background: #16a34a; }
+.toast-danger          { background: #dc2626; }
+.toast-warning         { background: #d97706; }
+
+/* Araç Kartı Hover */
+.vehicle-card {
+    transition: transform .2s, box-shadow .2s;
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+.vehicle-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0,0,0,.12) !important;
+}
+
+/* Kategori Kartı */
+.category-card {
+    transition: all .2s;
+    border-radius: 12px;
+}
+.category-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,.1);
+    border-color: #fbbf24 !important;
+}
+
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
+    min-height: 480px;
+    display: flex;
+    align-items: center;
+}
+
+/* Admin Stat Card */
+.stat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    transition: box-shadow .2s;
+}
+.stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+
+/* Form Focus */
+.form-control:focus,
+.form-select:focus {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 0.2rem rgba(251,191,36,.2);
+}
+
+/* Btn Warning Override */
+.btn-warning {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    color: #fff;
+}
+.btn-warning:hover {
+    background-color: #d97706;
+    border-color: #d97706;
+    color: #fff;
+}
+.btn-outline-warning { color: #f59e0b; border-color: #f59e0b; }
+.btn-outline-warning:hover { background-color: #f59e0b; color: #fff; }
+
+/* Scrollbar */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: #f1f5f9; }
+::-webkit-scrollbar-thumb  { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

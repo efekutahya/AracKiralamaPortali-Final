@@ -1,0 +1,90 @@
+@{ ViewData["Title"] = "Araçlar"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <h2 class="fw-bold mb-1">Araçlarımız</h2>
+    <p class="text-muted mb-4">İhtiyacınıza uygun aracı bulun ve rezervasyonunuzu oluşturun.</p>
+
+    <!-- FİLTRELER -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Kategori</label>
+                    <select id="fCat" class="form-select"><option value="">Tüm Kategoriler</option></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Yakıt</label>
+                    <select id="fFuel" class="form-select">
+                        <option value="">Tümü</option>
+                        <option>Benzin</option><option>Dizel</option><option>Elektrik</option><option>Hibrit</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Vites</label>
+                    <select id="fTrans" class="form-select">
+                        <option value="">Tümü</option>
+                        <option>Manuel</option><option>Otomatik</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Arama</label>
+                    <input type="text" id="fSearch" class="form-control" placeholder="Marka veya model...">
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check form-switch mt-1">
+                        <input class="form-check-input" type="checkbox" id="fAvail" checked>
+                        <label class="form-check-label small" for="fAvail">Yalnız müsait</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="vehicleCount" class="text-muted small mb-3"></div>
+    <div id="vehicleList" class="row g-4">
+        <div class="col-12 text-center py-5"><div class="spinner-border text-warning"></div></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let allVehicles = [];
+
+$(function(){
+    // Kategorileri yükle
+    apiGet('category').done(cats =>
+        cats.forEach(c => $('#fCat').append(`<option value="${c.id}">${c.name}</option>`)));
+
+    // URL'de catId varsa filtre uygula
+    const p = new URLSearchParams(window.location.search);
+    if(p.get('catId')) $('#fCat').val(p.get('catId'));
+
+    // Araçları yükle
+    apiGet('vehicle').done(data => { allVehicles = data; render(); });
+
+    // Filtre dinleyicileri
+    $('#fCat,#fFuel,#fTrans,#fAvail').on('change', render);
+    $('#fSearch').on('input', render);
+});
+
+function render(){
+    const cat    = $('#fCat').val(),   fuel  = $('#fFuel').val(),
+          trans  = $('#fTrans').val(), kw    = $('#fSearch').val().toLowerCase(),
+          avail  = $('#fAvail').is(':checked');
+
+    const list = allVehicles.filter(v =>
+        (!avail  || v.isAvailable) &&
+        (!cat    || v.categoryId == cat) &&
+        (!fuel   || v.fuelType === fuel) &&
+        (!trans  || v.transmissionType === trans) &&
+        (!kw     || v.brand.toLowerCase().includes(kw) || v.model.toLowerCase().includes(kw))
+    );
+
+    $('#vehicleCount').text(`${list.length} araç bulundu`);
+    $('#vehicleList').html(list.length
+        ? list.map(vehicleCard).join('')
+        : '<div class="col-12 text-center py-5 text-muted"><i class="fas fa-car fa-3x mb-3 d-block"></i>Araç bulunamadı.</div>'
+    );
+}
+</script>
+}

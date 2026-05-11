@@ -1,0 +1,74 @@
+@{ ViewData["Title"] = "Kiralama Yönetimi"; Layout = "~/Views/Shared/_AdminLayout.cshtml"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0">Tüm Kiralamalar</h5>
+    <div>
+        <select id="statusFilter" class="form-select form-select-sm d-inline-block w-auto">
+            <option value="">Tüm Durumlar</option>
+            <option value="Pending">Beklemede</option><option value="Confirmed">Onaylandı</option>
+            <option value="Active">Aktif</option><option value="Completed">Tamamlandı</option>
+            <option value="Cancelled">İptal</option>
+        </select>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Müşteri</th><th>Araç</th><th>Tarih</th><th>Tutar</th><th>Durum</th><th>İşlem</th></tr>
+                </thead>
+                <tbody id="rentalTableBody">
+                    <tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-warning"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let allRentals = [];
+const stMap = { Pending:'warning', Confirmed:'info', Active:'primary', Completed:'success', Cancelled:'secondary' };
+const stTr  = { Pending:'Bekliyor', Confirmed:'Onaylandı', Active:'Aktif', Completed:'Tamamlandı', Cancelled:'İptal' };
+const stNums = { Pending:0, Confirmed:1, Active:2, Completed:3, Cancelled:4 };
+
+$(function(){
+    loadRentals();
+    $('#statusFilter').on('change', renderRentals);
+});
+
+function loadRentals(){
+    apiGet('rental').done(data => { allRentals = data; renderRentals(); });
+}
+
+function renderRentals(){
+    const filter = $('#statusFilter').val();
+    const list   = filter ? allRentals.filter(r => r.status === filter) : allRentals;
+    $('#rentalTableBody').html(list.map(r => `
+        <tr>
+            <td class="small text-muted">#${r.id}</td>
+            <td><div class="small fw-semibold">${r.userFullName}</div><div class="text-muted" style="font-size:11px">${r.userEmail}</div></td>
+            <td class="small">${r.vehicleName}</td>
+            <td class="small">${new Date(r.startDate).toLocaleDateString('tr-TR')} → ${new Date(r.endDate).toLocaleDateString('tr-TR')}</td>
+            <td class="small fw-semibold">₺${r.totalPrice.toLocaleString('tr-TR')}</td>
+            <td><span class="badge bg-${stMap[r.status]||'secondary'}">${stTr[r.status]||r.status}</span></td>
+            <td>
+                <select class="form-select form-select-sm" style="width:120px" onchange="updateStatus(${r.id}, this.value)">
+                    ${Object.entries(stTr).map(([k,v]) =>
+                        `<option value="${stNums[k]}" ${r.status===k?'selected':''}>${v}</option>`
+                    ).join('')}
+                </select>
+            </td>
+        </tr>
+    `).join(''));
+}
+
+function updateStatus(id, status){
+    apiPatch('rental/status', { id, status: parseInt(status) })
+        .done(() => { showAlert('Durum güncellendi.'); loadRentals(); })
+        .fail(() => showAlert('Güncelleme başarısız.', 'danger'));
+}
+</script>
+}

@@ -1,0 +1,69 @@
+@{ ViewData["Title"] = "Giriş Yap"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card shadow border-0">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-car-side fa-3x text-warning"></i>
+                        <h4 class="fw-bold mt-2">Giriş Yap</h4>
+                    </div>
+                    <div id="loginAlert"></div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">E-posta</label>
+                        <input type="email" id="loginEmail" class="form-control" placeholder="ornek@mail.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Şifre</label>
+                        <input type="password" id="loginPass" class="form-control" placeholder="••••••">
+                    </div>
+                    <button id="btnLogin" class="btn btn-warning w-100 fw-bold">
+                        <span id="loginSpinner" class="spinner-border spinner-border-sm d-none me-2"></span>Giriş Yap
+                    </button>
+                    <hr>
+                    <div class="text-center small">
+                        Hesabınız yok mu? <a href="/Account/Register" class="text-warning fw-bold">Kayıt Ol</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+
+localStorage.removeItem('cr_token'); localStorage.removeItem('cr_user');
+
+$('#btnLogin').on('click', doLogin);
+$('#loginEmail,#loginPass').on('keypress', function(e){ if(e.which===13) doLogin(); });
+
+function doLogin(){
+    const email = $('#loginEmail').val().trim();
+    const pass  = $('#loginPass').val();
+    if(!email || !pass){ errMsg('Lütfen tüm alanları doldurun.'); return; }
+    $('#loginSpinner').removeClass('d-none'); $('#btnLogin').prop('disabled',true);
+
+    $.ajax({
+        url: API_BASE + 'auth/login', method:'POST',
+        contentType:'application/json',
+        data: JSON.stringify({ email, password: pass }),
+        success(res){
+            sessionStorage.setItem('cr_token', res.token);
+            sessionStorage.setItem('cr_user', JSON.stringify({ email:res.email, fullName:res.fullName, roles:res.roles }));
+            
+            $.post({ url:'/Account/SaveSession', contentType:'application/json',
+                data: JSON.stringify({ token:res.token, email:res.email, fullName:res.fullName, roles:res.roles }),
+                complete(){ window.location.href = res.roles.includes('Admin') ? '/Admin/Dashboard' : '/'; }
+            });
+        },
+        error(xhr){
+            errMsg(xhr.responseJSON?.message || 'Giriş başarısız.');
+            $('#loginSpinner').addClass('d-none'); $('#btnLogin').prop('disabled',false);
+        }
+    });
+}
+function errMsg(m){ $('#loginAlert').html(`<div class="alert alert-danger py-2 small">${m}</div>`); }
+</script>
+}

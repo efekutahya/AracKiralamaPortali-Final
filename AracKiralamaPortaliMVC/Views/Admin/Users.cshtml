@@ -1,0 +1,46 @@
+@{ ViewData["Title"] = "Kullanıcı Yönetimi"; Layout = "~/Views/Shared/_AdminLayout.cshtml"; }
+
+<h5 class="fw-bold mb-4">Kullanıcılar</h5>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Kayıt Tarihi</th><th>İşlem</th></tr>
+                </thead>
+                <tbody id="usersTableBody">
+                    <tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-warning"></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function(){
+    apiGet('auth/users').done(users => {
+        $('#usersTableBody').html(users.map(u => `
+            <tr>
+                <td class="fw-semibold small">${u.firstName} ${u.lastName}</td>
+                <td class="small">${u.email}</td>
+                <td class="small">${u.phoneNumber||'-'}</td>
+                <td class="small">${new Date(u.createdAt).toLocaleDateString('tr-TR')}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${u.id}','${u.firstName} ${u.lastName}')">
+                        <i class="fas fa-user-times"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join(''));
+    });
+});
+
+function deleteUser(id, name){
+    if(!confirm(`"${name}" kullanıcısını silmek istediğinizden emin misiniz?`)) return;
+    apiDelete(`auth/users/${id}`).done(() => { showAlert('Kullanıcı silindi.'); location.reload(); })
+        .fail(() => showAlert('Silme başarısız.', 'danger'));
+}
+</script>
+}

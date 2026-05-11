@@ -1,0 +1,81 @@
+@{ ViewData["Title"] = "Dashboard"; Layout = "~/Views/Shared/_AdminLayout.cshtml"; }
+
+<div class="row g-4 mb-4" id="statCards">
+    <div class="col-12 text-center py-4"><div class="spinner-border text-warning"></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="stat-card">
+            <h6 class="fw-semibold mb-3">Son Kiralamalar</h6>
+            <div id="recentRentals"><div class="text-center"><div class="spinner-border spinner-border-sm text-warning"></div></div></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="stat-card">
+            <h6 class="fw-semibold mb-3">Kategori Dağılımı</h6>
+            <div id="categoryStats"><div class="text-center"><div class="spinner-border spinner-border-sm text-warning"></div></div></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function(){
+
+    apiGet('rental/stats').done(s => {
+        $('#statCards').html(`
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card d-flex align-items-center gap-3">
+                    <div style="width:48px;height:48px;background:#fef3c7;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">📋</div>
+                    <div><div class="fw-bold fs-4">${s.total}</div><div class="text-muted small">Toplam Kiralama</div></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card d-flex align-items-center gap-3">
+                    <div style="width:48px;height:48px;background:#dcfce7;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">✅</div>
+                    <div><div class="fw-bold fs-4">${s.active}</div><div class="text-muted small">Aktif Kiralama</div></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card d-flex align-items-center gap-3">
+                    <div style="width:48px;height:48px;background:#dbeafe;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">⏳</div>
+                    <div><div class="fw-bold fs-4">${s.pending}</div><div class="text-muted small">Bekleyen</div></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card d-flex align-items-center gap-3">
+                    <div style="width:48px;height:48px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">💰</div>
+                    <div><div class="fw-bold fs-4">₺${(s.revenue||0).toLocaleString('tr-TR')}</div><div class="text-muted small">Toplam Gelir</div></div>
+                </div>
+            </div>
+        `);
+    });
+
+
+    apiGet('rental').done(rentals => {
+        const stMap = { Pending:'warning', Confirmed:'info', Active:'primary', Completed:'success', Cancelled:'secondary' };
+        const stTr  = { Pending:'Bekliyor', Confirmed:'Onaylandı', Active:'Aktif', Completed:'Tamamlandı', Cancelled:'İptal' };
+        $('#recentRentals').html(
+            `<div class="table-responsive"><table class="table table-sm">
+            <thead><tr><th>Müşteri</th><th>Araç</th><th>Tutar</th><th>Durum</th></tr></thead>
+            <tbody>${rentals.slice(0,8).map(r =>
+                `<tr><td class="small">${r.userFullName}</td><td class="small">${r.vehicleName}</td>
+                 <td class="small">₺${r.totalPrice.toLocaleString('tr-TR')}</td>
+                 <td><span class="badge bg-${stMap[r.status]||'secondary'}">${stTr[r.status]||r.status}</span></td></tr>`
+            ).join('')}</tbody></table></div>`
+        );
+    });
+
+
+    apiGet('category').done(cats => {
+        $('#categoryStats').html(cats.map(c =>
+            `<div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small"><i class="fas ${c.iconClass||'fa-car'} text-warning me-2"></i>${c.name}</span>
+                <span class="badge bg-light text-dark">${c.vehicleCount} araç</span>
+            </div>`
+        ).join(''));
+    });
+});
+</script>
+}

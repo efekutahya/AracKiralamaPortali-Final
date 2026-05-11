@@ -1,0 +1,80 @@
+@{ ViewData["Title"] = "Lokasyon Yönetimi"; Layout = "~/Views/Shared/_AdminLayout.cshtml"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0">Lokasyonlar</h5>
+    <button class="btn btn-warning fw-semibold" onclick="openLocModal()"><i class="fas fa-plus me-2"></i>Yeni Lokasyon</button>
+</div>
+
+<div class="row g-3" id="locationCards">
+    <div class="col-12 text-center py-4"><div class="spinner-border text-warning"></div></div>
+</div>
+
+<div class="modal fade" id="locModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="locModalTitle">Yeni Lokasyon</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="locId">
+                <div class="mb-3"><label class="form-label small fw-semibold">Lokasyon Adı *</label><input type="text" id="locName" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Adres *</label><input type="text" id="locAddr" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Şehir *</label><input type="text" id="locCity" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Telefon</label><input type="text" id="locPhone" class="form-control"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button><button id="btnSaveLoc" class="btn btn-warning fw-bold">Kaydet</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let lModal;
+$(function(){ lModal = new bootstrap.Modal('#locModal'); loadLocations(); });
+
+function loadLocations(){
+    apiGet('location').done(locs => {
+        $('#locationCards').html(locs.map(l =>
+            `<div class="col-md-4 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <i class="fas fa-map-marker-alt fa-2x text-warning"></i>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editLoc(${l.id})"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteLoc(${l.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold">${l.name}</h6>
+                    <p class="text-muted small mb-1">${l.address}</p>
+                    <p class="text-muted small mb-0"><i class="fas fa-city me-1"></i>${l.city}</p>
+                    ${l.phone ? `<p class="text-muted small mb-0"><i class="fas fa-phone me-1"></i>${l.phone}</p>` : ''}
+                </div>
+            </div>`
+        ).join(''));
+    });
+}
+
+function openLocModal(){ $('#locId,#locName,#locAddr,#locCity,#locPhone').val(''); $('#locModalTitle').text('Yeni Lokasyon'); lModal.show(); }
+
+function editLoc(id){
+    apiGet(`location/${id}`).done(l => {
+        $('#locModalTitle').text('Lokasyon Güncelle');
+        $('#locId').val(l.id); $('#locName').val(l.name); $('#locAddr').val(l.address);
+        $('#locCity').val(l.city); $('#locPhone').val(l.phone);
+        lModal.show();
+    });
+}
+
+$('#btnSaveLoc').on('click', function(){
+    const id   = $('#locId').val();
+    const data = { name:$('#locName').val(), address:$('#locAddr').val(), city:$('#locCity').val(), phone:$('#locPhone').val() };
+    const req  = id ? apiPut(`location/${id}`, data) : apiPost('location', data);
+    req.done(() => { lModal.hide(); showAlert('Lokasyon kaydedildi.'); loadLocations(); })
+       .fail(() => showAlert('İşlem başarısız.', 'danger'));
+});
+
+function deleteLoc(id){
+    if(!confirm('Bu lokasyonu silmek istediğinizden emin misiniz?')) return;
+    apiDelete(`location/${id}`).done(() => { showAlert('Lokasyon silindi.'); loadLocations(); })
+        .fail(() => showAlert('Silme başarısız.', 'danger'));
+}
+</script>
+}

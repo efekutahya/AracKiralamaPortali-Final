@@ -1,0 +1,75 @@
+@{ ViewData["Title"] = "Kayıt Ol"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow border-0">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-user-plus fa-3x text-warning"></i>
+                        <h4 class="fw-bold mt-2">Yeni Hesap Oluştur</h4>
+                    </div>
+                    <div id="regAlert"></div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Ad *</label>
+                            <input type="text" id="regFn" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Soyad *</label>
+                            <input type="text" id="regLn" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">E-posta *</label>
+                            <input type="email" id="regEmail" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Telefon</label>
+                            <input type="text" id="regPhone" class="form-control" placeholder="05xx xxx xx xx">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Şifre * (min 6 karakter)</label>
+                            <input type="password" id="regPass" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Şifre Tekrar *</label>
+                            <input type="password" id="regPass2" class="form-control">
+                        </div>
+                    </div>
+                    <button id="btnReg" class="btn btn-warning w-100 fw-bold mt-3">
+                        <span id="regSpinner" class="spinner-border spinner-border-sm d-none me-2"></span>Kayıt Ol
+                    </button>
+                    <hr>
+                    <div class="text-center small">
+                        Hesabınız var mı? <a href="/Account/Login" class="text-warning fw-bold">Giriş Yap</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$('#btnReg').on('click', function(){
+    const fn=$.trim($('#regFn').val()), ln=$.trim($('#regLn').val()),
+          em=$.trim($('#regEmail').val()), ph=$('#regPhone').val(),
+          p1=$('#regPass').val(), p2=$('#regPass2').val();
+
+    if(!fn||!ln||!em||!p1){ errMsg('Zorunlu alanları doldurun.'); return; }
+    if(p1!==p2){ errMsg('Şifreler eşleşmiyor.'); return; }
+    if(p1.length<6){ errMsg('Şifre en az 6 karakter olmalı.'); return; }
+
+    $('#regSpinner').removeClass('d-none'); $('#btnReg').prop('disabled',true);
+
+    $.ajax({
+        url: API_BASE+'auth/register', method:'POST',
+        contentType:'application/json',
+        data: JSON.stringify({ firstName:fn, lastName:ln, email:em, phoneNumber:ph, password:p1 }),
+        success(){ $('#regAlert').html('<div class="alert alert-success">Kayıt başarılı! Yönlendiriliyorsunuz...</div>'); setTimeout(()=>window.location.href='/Account/Login',1500); },
+        error(xhr){ errMsg(xhr.responseJSON?.message || (xhr.responseJSON?.errors||[]).join(', ') || 'Kayıt başarısız.'); $('#regSpinner').addClass('d-none'); $('#btnReg').prop('disabled',false); }
+    });
+});
+function errMsg(m){ $('#regAlert').html(`<div class="alert alert-danger py-2 small">${m}</div>`); }
+</script>
+}

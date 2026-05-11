@@ -1,0 +1,75 @@
+@{ ViewData["Title"] = "Kategori Yönetimi"; Layout = "~/Views/Shared/_AdminLayout.cshtml"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0">Kategoriler</h5>
+    <button class="btn btn-warning fw-semibold" onclick="openCatModal()"><i class="fas fa-plus me-2"></i>Yeni Kategori</button>
+</div>
+
+<div id="categoryCards" class="row g-3">
+    <div class="col-12 text-center py-4"><div class="spinner-border text-warning"></div></div>
+</div>
+
+<div class="modal fade" id="catModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="catModalTitle">Yeni Kategori</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="catId">
+                <div class="mb-3"><label class="form-label small fw-semibold">Kategori Adı *</label><input type="text" id="catName" class="form-control"></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Açıklama</label><textarea id="catDesc" class="form-control" rows="2"></textarea></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Font Awesome İkonu</label><input type="text" id="catIcon" class="form-control" placeholder="örn: fa-car"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button><button id="btnSaveCat" class="btn btn-warning fw-bold">Kaydet</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let cModal;
+$(function(){ cModal = new bootstrap.Modal('#catModal'); loadCategories(); });
+
+function loadCategories(){
+    apiGet('category').done(cats => {
+        $('#categoryCards').html(cats.map(c =>
+            `<div class="col-md-4 col-lg-3">
+                <div class="stat-card text-center">
+                    <i class="fas ${c.iconClass||'fa-car'} fa-2x text-warning mb-2"></i>
+                    <h6 class="fw-bold">${c.name}</h6>
+                    <p class="text-muted small mb-2">${c.description||''}</p>
+                    <div class="badge bg-light text-dark mb-3">${c.vehicleCount} araç</div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="editCat(${c.id})"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCat(${c.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>`
+        ).join(''));
+    });
+}
+
+function openCatModal(){ $('#catId,#catName,#catDesc,#catIcon').val(''); $('#catModalTitle').text('Yeni Kategori'); cModal.show(); }
+
+function editCat(id){
+    apiGet(`category/${id}`).done(c => {
+        $('#catModalTitle').text('Kategori Güncelle');
+        $('#catId').val(c.id); $('#catName').val(c.name); $('#catDesc').val(c.description); $('#catIcon').val(c.iconClass);
+        cModal.show();
+    });
+}
+
+$('#btnSaveCat').on('click', function(){
+    const id   = $('#catId').val();
+    const data = { name:$('#catName').val(), description:$('#catDesc').val(), iconClass:$('#catIcon').val() };
+    const req  = id ? apiPut(`category/${id}`, data) : apiPost('category', data);
+    req.done(() => { cModal.hide(); showAlert('Kategori kaydedildi.'); loadCategories(); })
+       .fail(() => showAlert('İşlem başarısız.', 'danger'));
+});
+
+function deleteCat(id){
+    if(!confirm('Bu kategoriyi silmek istediğinizden emin misiniz?')) return;
+    apiDelete(`category/${id}`).done(() => { showAlert('Kategori silindi.'); loadCategories(); })
+        .fail(() => showAlert('Silme başarısız (araçları olan kategori silinemez).', 'danger'));
+}
+</script>
+}

@@ -1,0 +1,105 @@
+@{ ViewData["Title"] = "Hakkımızda"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<section class="bg-dark text-white py-5">
+    <div class="container">
+        <h1 class="display-5 fw-bold">Hakkımızda</h1>
+        <p class="lead text-secondary">Türkiye genelinde hizmet veren modern araç kiralama platformu.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <h2 class="fw-bold mb-3">Biz Kimiz?</h2>
+                <p class="text-muted">
+                    RentaCar, Türkiye genelinde hizmet veren bir online araç kiralama platformudur.
+                    Ekonomik araçlardan lüks segmente, elektrikli araçlardan ticari araçlara kadar geniş bir filoya sahibiz.
+                </p>
+                <p class="text-muted">
+                    Tüm araçlarımız düzenli bakımdan geçirilir ve sigortalıdır.
+                    Havalimanları ve şehir merkezlerindeki ofislerimizden kolay teslim alabilirsiniz.
+                </p>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="card border-0 shadow-sm text-center p-4">
+                            <i class="fas fa-car fa-2x text-warning mb-2"></i>
+                            <h3 class="fw-bold">500+</h3>
+                            <p class="text-muted small mb-0">Araç</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card border-0 shadow-sm text-center p-4">
+                            <i class="fas fa-city fa-2x text-warning mb-2"></i>
+                            <h3 class="fw-bold">20+</h3>
+                            <p class="text-muted small mb-0">Şehir</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card border-0 shadow-sm text-center p-4">
+                            <i class="fas fa-users fa-2x text-warning mb-2"></i>
+                            <h3 class="fw-bold">10K+</h3>
+                            <p class="text-muted small mb-0">Müşteri</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card border-0 shadow-sm text-center p-4">
+                            <i class="fas fa-headset fa-2x text-warning mb-2"></i>
+                            <h3 class="fw-bold">7/24</h3>
+                            <p class="text-muted small mb-0">Destek</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="fw-bold text-center mb-4">Neden RentaCar?</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100 p-4">
+                    <i class="fas fa-tag fa-lg text-warning mb-3"></i>
+                    <h5 class="fw-bold">Uygun Fiyat</h5>
+                    <p class="text-muted small mb-0">Rekabetçi fiyatlar, gizli ücret yok.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100 p-4">
+                    <i class="fas fa-shield-alt fa-lg text-warning mb-3"></i>
+                    <h5 class="fw-bold">Güvenilir</h5>
+                    <p class="text-muted small mb-0">Kapsamlı sigorta ve 7/24 yol yardım.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100 p-4">
+                    <i class="fas fa-bolt fa-lg text-warning mb-3"></i>
+                    <h5 class="fw-bold">Hızlı Rezervasyon</h5>
+                    <p class="text-muted small mb-0">Online platformdan dakikalar içinde kiralayın.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-warning">
+    <div class="container text-center">
+        <h3 class="fw-bold mb-3">Hemen Araç Kiralayın</h3>
+        <a href="/Vehicle" class="btn btn-dark btn-lg fw-bold me-2"><i class="fas fa-car me-2"></i>Araçları İncele</a>
+        <a id="aboutSecondBtn" href="/Account/Register" class="btn btn-outline-dark btn-lg fw-bold">Kayıt Ol</a>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+$(function(){
+    if(isLoggedIn()){
+        $('#aboutSecondBtn').attr('href','/Rental/MyRentals').text('Kiralamalarım');
+    }
+});
+</script>
+}
